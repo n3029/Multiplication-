@@ -1,0 +1,802 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Multiplication Input Drill</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <style>
+    body {
+      font-family: 'Inter', sans-serif;
+      min-height: 100vh;
+      background-color: #f0f4f8;
+    }
+    .container {
+      max-width: 550px;
+    }
+    #answer-input {
+      transition: all 0.15s ease-in-out;
+      box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.1),
+        0 2px 4px -2px rgba(0, 0, 0, 0.06);
+    }
+    #answer-input:focus {
+      border-color: #4f46e5;
+      box-shadow: 0 0 0 3px rgba(79, 70, 229, 0.5);
+    }
+    .table-btn {
+      background-color: #eef2ff;
+      color: #4f46e5;
+      border: 2px solid #a5b4fc;
+      line-height: 1;
+    }
+    .table-btn.selected {
+      background-color: #4f46e5;
+      color: white;
+      font-weight: bold;
+      border: 2px solid #3730a3;
+    }
+    .table-btn:disabled {
+      opacity: 0.6;
+      cursor: not-allowed;
+    }
+    .feedback.correct {
+      color: #10b981;
+    }
+    .feedback.wrong {
+      color: #ef4444;
+    }
+    /* Keypad specific styles - MODIFIED FOR LARGER BUTTONS */
+    .keypad-button {
+      transition: background-color 0.1s, transform 0.05s, box-shadow 0.1s;
+      box-shadow: 0 4px 0 #3730a3;
+      background-color: #4f46e5;
+      color: white;
+      font-weight: 800;
+      font-size: 1.875rem;
+      padding: 1.25rem;
+      border-radius: 0.75rem;
+    }
+    .keypad-button:hover {
+      background-color: #4338ca;
+    }
+    .keypad-button:active {
+      transform: translateY(2px);
+      box-shadow: 0 2px 0 #3730a3;
+    }
+    .keypad-button[data-key="enter"] {
+        font-size: 1.25rem;
+        padding: 1.25rem 0.5rem;
+    }
+    .keypad-button svg {
+        height: 1.75rem;
+        width: 1.75rem;
+    }
+
+    /* Styles for the new Menu/Modal */
+    .modal-overlay {
+        position: fixed;
+        top: 0;
+        left: 0;
+        width: 100%;
+        height: 100%;
+        background-color: rgba(0, 0, 0, 0.5);
+        z-index: 10;
+        display: none;
+        align-items: center;
+        justify-content: center;
+    }
+    .modal-content {
+        background: white;
+        padding: 1.5rem;
+        border-radius: 1rem;
+        box-shadow: 0 10px 15px -3px rgba(0, 0, 0, 0.1), 0 4px 6px -2px rgba(0, 0, 0, 0.05);
+        max-width: 90%;
+        width: 450px;
+    }
+
+    /* NEW VOICE BUTTON STYLE */
+    #voice-input-btn {
+        background-color: #10b981;
+        color: white;
+        transition: background-color 0.15s;
+    }
+    #voice-input-btn:hover {
+        background-color: #059669;
+    }
+    #voice-input-btn.listening {
+        background-color: #ef4444;
+    }
+    #voice-btn-text.listening {
+        font-weight: bold;
+    }
+  </style>
+</head>
+<body class="p-4 flex items-center justify-center">
+  <div
+    id="app"
+    class="container bg-white p-6 rounded-xl shadow-2xl w-full"
+  >
+    <div class="flex justify-between items-center mb-6">
+        <h1
+            class="text-3xl font-extrabold text-gray-800"
+        >
+            Multiplication Drill
+        </h1>
+        <button id="options-menu-btn" onclick="toggleOptionsMenu(true)" class="p-2 text-indigo-600 hover:text-indigo-800 rounded-full transition duration-150">
+            <svg xmlns="http://www.w3.org/2000/svg" class="h-6 w-6" viewBox="0 0 20 20" fill="currentColor">
+                <path d="M10 6a2 2 0 110-4 2 2 0 010 4zM10 12a2 2 0 110-4 2 2 0 010 4zM10 18a2 2 0 110-4 2 2 0 010 4z" />
+            </svg>
+        </button>
+    </div>
+
+    <div id="quiz-area" class="text-center">
+      <div
+        class="flex justify-between items-center mb-6 text-gray-600 font-semibold"
+      >
+        <div class="flex items-center">
+          <svg
+            xmlns="http://www.w3.org/2000/svg"
+            class="h-5 w-5 mr-1 text-blue-500"
+            viewBox="0 0 20 20"
+            fill="currentColor"
+          >
+            <path
+              fill-rule="evenodd"
+              d="M10 18a8 8 0 100-16 8 8 0 000 16zm1-12a1 1 0 10-2 0v4a1 1 0 00.293.707l3 3a1 1 0 001.414-1.414L11 9.586V6z"
+              clip-rule="evenodd"
+            />
+          </svg>
+          Time:
+          <span
+            id="timer"
+            class="ml-1 text-blue-600 font-extrabold"
+            >0.00s</span
+          >
+        </div>
+        <div id="status-text" class="text-xl font-bold text-gray-800">
+          Enter Product
+        </div>
+        <div>
+          Score:
+          <span id="score" class="text-green-600">0</span> /
+          <span id="total-questions" class="text-gray-500">0</span>
+        </div>
+      </div>
+
+      <div
+        id="question-card"
+        class="bg-gray-100 p-8 rounded-xl border-4 border-dashed border-gray-300 mb-8 transition duration-300 ease-in-out"
+      >
+        <p id="prompt-text" class="text-xl text-gray-600 mb-3">
+          What is the product?
+        </p>
+        <div
+          id="expression-display"
+          class="text-6xl font-black text-indigo-600 select-none"
+        >
+          <span id="num1-display">??</span> x
+          <span id="num2-display">??</span> = ?
+        </div>
+      </div>
+
+      <div
+        class="flex flex-col sm:flex-row gap-4 mb-6 justify-center items-center" 
+      >
+        <input
+          type="text" 
+          id="answer-input"
+          inputmode="none" 
+          readonly 
+          placeholder="Type Answer"
+          class="w-full sm:w-1/2 p-4 text-2xl text-center rounded-xl border-2 border-gray-300 focus:outline-none"
+          maxlength="3" 
+        />
+        <button 
+            id="voice-input-btn"
+            onclick="toggleContinuousListening()"
+            class="w-full sm:w-auto p-4 rounded-xl border-2 border-transparent focus:outline-none flex-shrink-0"
+            title="Toggle Continuous Voice Input"
+        >
+            <svg id="mic-icon" xmlns="http://www.w3.org/2000/svg" class="h-6 w-6 mx-auto" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M19 11a7 7 0 01-7 7m0 0a7 7 0 01-7-7m7 7v4m0 0H8m4 0h4m-4-8a4 4 0 00-4 4v2a4 4 0 004 4v0z" />
+            </svg>
+            <span id="voice-btn-text" class="font-semibold block mt-1 text-sm">Activate Voice</span>
+        </button>
+      </div>
+
+      <div
+        id="feedback-message"
+        class="text-lg font-bold h-6 transition duration-300 ease-in-out mb-6"
+      ></div>
+      
+      <div id="keypad" class="grid grid-cols-3 gap-3">
+        <button data-key="7" class="keypad-button">7</button>
+        <button data-key="8" class="keypad-button">8</button>
+        <button data-key="9" class="keypad-button">9</button>
+        
+        <button data-key="4" class="keypad-button">4</button>
+        <button data-key="5" class="keypad-button">5</button>
+        <button data-key="6" class="keypad-button">6</button>
+
+        <button data-key="1" class="keypad-button">1</button>
+        <button data-key="2" class="keypad-button">2</button>
+        <button data-key="3" class="keypad-button">3</button>
+
+        <button data-key="backspace" class="keypad-button bg-red-500 hover:bg-red-600">
+            <svg xmlns="http://www.w3.org/2000/svg" class="h-5 w-5 mx-auto" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="3">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M12 14l2-2m0 0l2-2m-2 2l-2-2m2 2l2 2" />
+                <path stroke-linecap="round" stroke-linejoin="round" d="M19 8H5a2 2 0 00-2 2v6a2 2 0 002 2h14a2 2 0 002-2v-6a2 2 0 00-2-2z" />
+            </svg>
+        </button>
+        <button data-key="0" class="keypad-button">0</button>
+        <button data-key="enter" class="keypad-button bg-indigo-700 hover:bg-indigo-800">
+            OK / Enter
+        </button>
+    </div>
+    </div>
+  </div>
+
+  <div id="options-menu-modal" class="modal-overlay">
+    <div class="modal-content">
+        <h2 class="text-2xl font-bold text-gray-800 mb-4 text-center">
+            Drill Options
+        </h2>
+        <div
+            class="mb-6 p-4 bg-indigo-50 rounded-xl border border-indigo-200"
+        >
+            <p
+                id="table-selection-prompt"
+                class="block text-sm font-medium text-indigo-700 mb-2"
+            >
+                Select Tables to Practice (2-30):
+            </p>
+            <div
+                id="table-selection-grid"
+                class="grid grid-cols-5 sm:grid-cols-5 gap-2"
+            ></div>
+            <div class="mt-3 flex justify-between text-xs">
+                <button
+                    id="select-all"
+                    class="text-indigo-500 hover:text-indigo-700 font-semibold"
+                    onclick="toggleAllTables(true)"
+                >
+                    Select All
+                </button>
+                <button
+                    id="deselect-all"
+                    class="text-red-500 hover:text-red-700 font-semibold"
+                    onclick="toggleAllTables(false)"
+                >
+                    Deselect All
+                </button>
+            </div>
+            <p
+                class="text-xs text-indigo-600 mt-2 text-center font-medium"
+            >
+                Note: Multipliers are from 1 to 10.
+            </p>
+        </div>
+        <button 
+            id="start-drill-btn" 
+            onclick="confirmSelectionAndStartDrill()" 
+            class="w-full bg-green-500 text-white font-bold py-3 rounded-lg hover:bg-green-600 transition duration-150"
+        >
+            Start Drill with Selected Tables
+        </button>
+    </div>
+  </div>
+
+
+  <script>
+    const state = {
+      num1: 0,
+      num2: 0,
+      correctProduct: 0,
+      expectedLength: 0, 
+      isAnswered: false, 
+      score: 0,
+      totalQuestions: 0,
+      startTime: 0,
+      timerInterval: null,
+      selectedTables: new Set([2, 3, 4, 5, 6, 7, 8, 9, 10]),
+      isMenuOpen: false, 
+      isListening: false, 
+      isContinuous: false, 
+      recognition: null, 
+    };
+
+    const MIN_TABLE = 2;
+    const MAX_TABLE = 30;
+    const MAX_MULTIPLIER = 10;
+    const AUTO_ADVANCE_DELAY = 1000;
+    const MAX_ANSWER_LENGTH = 3; 
+    const RESTART_DELAY = 500; 
+
+    const tableSelectionGrid = document.getElementById(
+      'table-selection-grid'
+    );
+    const num1Display = document.getElementById('num1-display');
+    const num2Display = document.getElementById('num2-display');
+    const answerInput = document.getElementById('answer-input');
+    const feedbackMessage = document.getElementById('feedback-message');
+    const timerDisplay = document.getElementById('timer');
+    const scoreDisplay = document.getElementById('score');
+    const totalQuestionsDisplay =
+      document.getElementById('total-questions');
+    const promptText = document.getElementById('prompt-text');
+    const tableSelectionPrompt = document.getElementById(
+      'table-selection-prompt'
+    );
+    const keypad = document.getElementById('keypad'); 
+    const optionsMenuModal = document.getElementById('options-menu-modal');
+    const voiceInputBtn = document.getElementById('voice-input-btn');
+    const voiceBtnText = document.getElementById('voice-btn-text');
+
+
+    // --- ENHANCED VOICE INPUT LOGIC ---
+
+    const NUM_WORDS_MAP = {
+        'zero': '0', 'one': '1', 'two': '2', 'three': '3', 'four': '4', 'five': '5',
+        'six': '6', 'seven': '7', 'eight': '8', 'nine': '9', 
+        'ten': '10', 'eleven': '11', 'twelve': '12', 'thirteen': '13', 'fourteen': '14',
+        'fifteen': '15', 'sixteen': '16', 'seventeen': '17', 'eighteen': '18', 'nineteen': '19',
+        'twenty': '20', 'thirty': '30', 'forty': '40', 'fifty': '50', 'sixty': '60',
+        'seventy': '70', 'eighty': '80', 'ninety': '90', 'hundred': '100', 'hunderd': '100',
+        'shunya': '0', 'ek': '1', 'do': '2', 'teen': '3', 'chaar': '4', 'paanch': '5', 
+        'chhah': '6', 'cheh': '6', 'saat': '7', 'aath': '8', 'nau': '9',
+        'das': '10', 'gyarah': '11', 'barah': '12', 'terah': '13', 'chaudah': '14', 
+        'pandrah': '15', 'solah': '16', 'sattrah': '17', 'atharah': '18', 'unnis': '19', 
+        'bees': '20',
+        'tees': '30', 'chalis': '40', 'pachaas': '50', 'sau': '100',
+    };
+    
+    const TENS_WORDS = { 'twenty': 20, 'thirty': 30, 'forty': 40, 'fifty': 50, 'sixty': 60, 'seventy': 70, 'eighty': 80, 'ninety': 90 };
+    const UNIT_WORDS = { 'one': 1, 'two': 2, 'three': 3, 'four': 4, 'five': 5, 'six': 6, 'seven': 7, 'eight': 8, 'nine': 9 };
+
+
+    function processTranscript(transcript) {
+        const lowerTranscript = transcript.toLowerCase().trim();
+        let result = '';
+
+        // 1. Direct numeric string (e.g., "123")
+        if (/^\d+$/.test(lowerTranscript)) {
+            result = lowerTranscript;
+        } 
+        // 2. Full number parsing by the API (e.g., "forty two" parsed as 42)
+        else if (!isNaN(parseInt(lowerTranscript, 10))) {
+             result = parseInt(lowerTranscript, 10).toString();
+        }
+        // 3. Whole word/phrase match (e.g., "seventy")
+        else if (NUM_WORDS_MAP[lowerTranscript]) {
+            result = NUM_WORDS_MAP[lowerTranscript];
+        }
+        else {
+            const words = lowerTranscript.replace(/-/g, ' ').split(/\s+/).filter(w => w.length > 0);
+            
+            // 4. Handle "tens unit" combination (e.g., "forty two")
+            if (words.length === 2) {
+                const [w1, w2] = words;
+                if (TENS_WORDS[w1] && UNIT_WORDS[w2]) {
+                    result = (TENS_WORDS[w1] + UNIT_WORDS[w2]).toString();
+                }
+            } 
+            
+            // 5. Fallback: Concatenate single digits/words (e.g., "one two" -> 12)
+            if (!result) {
+                for (const word of words) {
+                    if (NUM_WORDS_MAP[word] && NUM_WORDS_MAP[word].length === 1) {
+                        result += NUM_WORDS_MAP[word];
+                    } else if (/^\d$/.test(word)) {
+                        result += word;
+                    }
+                }
+            }
+        }
+
+        if (result === '' || isNaN(parseInt(result, 10))) {
+            return '';
+        }
+        return result.substring(0, MAX_ANSWER_LENGTH);
+    }
+
+
+    function setupSpeechRecognition() {
+        const SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
+
+        if (!SpeechRecognition) {
+            voiceInputBtn.disabled = true;
+            voiceInputBtn.innerHTML = 'Voice (Not Supported)';
+            return;
+        }
+
+        state.recognition = new SpeechRecognition();
+        state.recognition.continuous = false; 
+        state.recognition.lang = 'en-IN'; // Optimized for English/Hindi numbers
+        state.recognition.interimResults = false; 
+        state.recognition.maxAlternatives = 1;
+
+        state.recognition.onstart = () => {
+            state.isListening = true;
+            voiceInputBtn.classList.add('listening');
+            voiceBtnText.textContent = 'LISTENING...';
+            answerInput.placeholder = 'Listening... Speak Answer';
+        };
+
+        state.recognition.onend = () => {
+            state.isListening = false;
+            if (state.isContinuous && !state.isAnswered && !state.isMenuOpen) {
+                setTimeout(() => {
+                    try {
+                        state.recognition.start();
+                    } catch (e) {
+                         console.log("Recognition restart blocked:", e.message);
+                    }
+                }, RESTART_DELAY); 
+            } else {
+                voiceInputBtn.classList.remove('listening');
+                voiceBtnText.textContent = 'Activate Voice';
+                if (!state.isAnswered) {
+                     answerInput.placeholder = 'Type Answer';
+                }
+            }
+        };
+
+        state.recognition.onresult = (event) => {
+            const transcript = event.results[0][0].transcript;
+            const numericAnswer = processTranscript(transcript);
+
+            if (numericAnswer) {
+                // *** CRITICAL FIX: Ensure answer field is updated before checkAnswer ***
+                answerInput.value = numericAnswer;
+                checkAnswer(numericAnswer);
+            } else {
+                 feedbackMessage.textContent = '❌ Try again. Didn\'t recognize a clear number.';
+                 feedbackMessage.classList.add('wrong');
+                 setTimeout(() => {
+                     feedbackMessage.textContent = '';
+                     feedbackMessage.className = 'text-lg font-bold h-6 transition duration-300 ease-in-out mb-6';
+                 }, 1500);
+            }
+        };
+
+        state.recognition.onerror = (event) => {
+            console.error('Speech recognition error:', event.error);
+            if (event.error !== 'no-speech' && event.error !== 'aborted' && event.error !== 'audio-capture') {
+                state.isContinuous = false; 
+                state.recognition.stop(); 
+                alert(`Voice Input Error: ${event.error}. Check mic permissions.`);
+            }
+        };
+    }
+
+
+    function toggleContinuousListening() {
+        if (!state.recognition) return; 
+
+        if (state.isContinuous) {
+            state.isContinuous = false;
+            if (state.isListening) {
+                state.recognition.stop(); 
+            }
+        } else {
+            if (state.isAnswered || state.isMenuOpen) return;
+
+            state.isContinuous = true;
+            
+            voiceInputBtn.classList.add('listening');
+            voiceBtnText.textContent = 'STARTING...';
+            answerInput.value = '';
+            feedbackMessage.textContent = '';
+            feedbackMessage.className = 'text-lg font-bold h-6 transition duration-300 ease-in-out mb-6';
+            
+            try {
+                if (!state.isListening) {
+                    state.recognition.start();
+                }
+            } catch (e) {
+                console.error("Error starting recognition:", e);
+                state.isContinuous = false;
+                voiceInputBtn.classList.remove('listening');
+                voiceBtnText.textContent = 'Activate Voice';
+            }
+        }
+    }
+
+
+    // --- Drill Core Functions ---
+
+    function toggleOptionsMenu(show) {
+        state.isMenuOpen = show;
+        optionsMenuModal.style.display = show ? 'flex' : 'none';
+        if (show) {
+            stopTimer(); 
+            if (state.isListening && state.recognition) { 
+                state.recognition.stop(); 
+            }
+            document.removeEventListener('keydown', handleKeydown);
+            keypad.removeEventListener('click', handleKeypadClick);
+        } else {
+            document.addEventListener('keydown', handleKeydown);
+            keypad.addEventListener('click', handleKeypadClick);
+            if (state.isContinuous && !state.isListening) {
+                 try { state.recognition.start(); } catch(e) { console.log("Restart failed on menu close:", e.message); }
+            }
+        }
+    }
+
+    function confirmSelectionAndStartDrill() {
+        if (state.selectedTables.size === 0) {
+            alert("Please select at least one multiplication table to practice.");
+            return;
+        }
+        toggleOptionsMenu(false);
+        state.score = 0;
+        state.totalQuestions = 0;
+        loadNextProblem();
+    }
+    
+    function generateProblem() {
+      const availableTables = Array.from(state.selectedTables);
+      let n1;
+      if (availableTables.length === 0) {
+        n1 = MIN_TABLE;
+        state.selectedTables.add(MIN_TABLE);
+      } else {
+        const randomIndex = Math.floor(
+          Math.random() * availableTables.length
+        );
+        n1 = availableTables[randomIndex];
+      }
+      const n2 = Math.floor(Math.random() * MAX_MULTIPLIER) + 1;
+      state.num1 = n1;
+      state.num2 = n2;
+      state.correctProduct = n1 * n2;
+      state.expectedLength = String(state.correctProduct).length; 
+      state.isAnswered = false; 
+    }
+
+    function renderQuiz() {
+      num1Display.textContent = state.num1.toString();
+      num2Display.textContent = state.num2.toString();
+      
+      promptText.textContent = 'What is the product?';
+      answerInput.value = '';
+      answerInput.disabled = false;
+      
+      feedbackMessage.textContent = '';
+      feedbackMessage.className =
+        'text-lg font-bold h-6 transition duration-300 ease-in-out mb-6';
+      scoreDisplay.textContent = state.score;
+      totalQuestionsDisplay.textContent = state.totalQuestions;
+      updateTableButtonStatus(); 
+      if (!state.isMenuOpen) answerInput.focus();
+      
+      if (state.isContinuous && state.recognition && !state.isListening) {
+        try { state.recognition.start(); } catch(e) { /* silent fail */ }
+      }
+    }
+
+    function checkAnswer(userAnswer) {
+        if (state.isAnswered) return;
+        
+        if (state.isListening && state.recognition) {
+            state.recognition.stop();
+        }
+
+        const numericAnswer = parseInt(userAnswer, 10);
+        if (isNaN(numericAnswer) || userAnswer === '') return; 
+
+        stopTimer();
+        state.totalQuestions++;
+        const isCorrect = numericAnswer === state.correctProduct;
+
+        if (isCorrect) {
+            state.score++;
+            feedbackMessage.textContent = `✅ Correct! (${state.num1} x ${state.num2} = ${state.correctProduct}). Next question in ${
+                AUTO_ADVANCE_DELAY / 1000
+            }s...`;
+            feedbackMessage.classList.add('correct');
+        } else {
+            feedbackMessage.textContent = `❌ Incorrect. The answer was ${state.correctProduct}. Next question in ${
+                AUTO_ADVANCE_DELAY / 1000
+            }s...`;
+            feedbackMessage.classList.add('wrong');
+        }
+
+        state.isAnswered = true;
+        scoreDisplay.textContent = state.score;
+        totalQuestionsDisplay.textContent = state.totalQuestions;
+        answerInput.disabled = true;
+
+        setTimeout(() => {
+            loadNextProblem();
+        }, AUTO_ADVANCE_DELAY); 
+    }
+
+    function handleInput() {
+        if (state.isAnswered) return;
+        const value = answerInput.value.trim();
+        if (value.length === state.expectedLength) {
+            checkAnswer(value);
+        }
+    }
+
+    function processInput(digit) {
+        if (state.isAnswered || state.isMenuOpen) return; 
+        
+        if (state.isListening && state.recognition) {
+            state.recognition.stop(); 
+        }
+
+        let currentValue = answerInput.value;
+
+        if (digit === 'backspace') {
+            answerInput.value = currentValue.slice(0, -1);
+        } else if (digit === 'enter') {
+            if (currentValue !== '') {
+                checkAnswer(currentValue);
+            }
+        } else if (currentValue.length < MAX_ANSWER_LENGTH && /^\d$/.test(digit)) {
+            answerInput.value += digit;
+        }
+        
+        handleInput();
+    }
+    
+    function handleKeydown(event) {
+        if (state.isMenuOpen) return; 
+
+        const key = event.key;
+        
+        if (key === 'Enter') {
+            event.preventDefault(); 
+            processInput('enter');
+            return;
+        }
+        
+        if (key >= '0' && key <= '9') {
+            event.preventDefault(); 
+            processInput(key);
+            return;
+        }
+        
+        if (key === 'Backspace' || key === 'Delete') {
+             event.preventDefault(); 
+            processInput('backspace');
+            return;
+        }
+
+        if (key.length === 1) { 
+            event.preventDefault();
+        }
+    }
+    
+    function handleKeypadClick(event) {
+        if (state.isMenuOpen) return; 
+
+        const button = event.target.closest('button[data-key]');
+        if (!button) return;
+
+        const key = button.getAttribute('data-key');
+        processInput(key);
+    }
+    
+    function startTimer() {
+        state.startTime = performance.now();
+        timerDisplay.textContent = '0.00s';
+        clearInterval(state.timerInterval);
+        state.timerInterval = setInterval(() => {
+            if (!state.isAnswered) { 
+                const elapsed = (performance.now() - state.startTime) / 1000;
+                timerDisplay.textContent = `${elapsed.toFixed(2)}s`;
+            }
+        }, 10);
+    }
+
+    function stopTimer() {
+        clearInterval(state.timerInterval);
+    }
+
+    function updateTableButtonStatus() {
+        const tableButtons = tableSelectionGrid.querySelectorAll('.table-btn');
+        const isSingleTableSelected = state.selectedTables.size === 1;
+        tableButtons.forEach((button) => {
+            const tableNum = parseInt(button.dataset.table);
+            button.disabled = (isSingleTableSelected && state.selectedTables.has(tableNum));
+            
+            if (state.selectedTables.has(tableNum)) {
+                button.classList.add('selected');
+            } else {
+                button.classList.remove('selected');
+            }
+        });
+        if (isSingleTableSelected) {
+            tableSelectionPrompt.textContent =
+            'Select Tables to Practice (At least one required):';
+        } else {
+            tableSelectionPrompt.textContent =
+            'Select Tables to Practice (2-30):';
+        }
+    }
+
+    function initializeTableSelect() {
+        for (let i = MIN_TABLE; i <= MAX_TABLE; i++) {
+            const button = document.createElement('button');
+            button.textContent = i;
+            button.className = `table-btn w-full p-2 rounded text-sm font-medium transition duration-150`;
+            button.dataset.table = i;
+            if (state.selectedTables.has(i)) {
+            button.classList.add('selected');
+            }
+            button.onclick = () => toggleTable(i, button);
+            tableSelectionGrid.appendChild(button);
+        }
+        updateTableButtonStatus();
+    }
+
+    function loadNextProblem() {
+        if (state.selectedTables.size === 0) {
+            toggleAllTables(true);
+        }
+        generateProblem();
+        renderQuiz();
+        startTimer();
+    }
+    
+    function toggleTable(tableNumber, button) {
+      const isDeselecting = state.selectedTables.has(tableNumber);
+      if (isDeselecting) {
+        if (state.selectedTables.size === 1) {
+          return; 
+        }
+        state.selectedTables.delete(tableNumber);
+        button.classList.remove('selected');
+      } else {
+        state.selectedTables.add(tableNumber);
+        button.classList.add('selected');
+      }
+      updateTableButtonStatus(); 
+    }
+    
+    function toggleAllTables(select) {
+      const tableButtons = tableSelectionGrid.querySelectorAll('.table-btn');
+      if (!select) {
+        state.selectedTables.clear();
+        state.selectedTables.add(MIN_TABLE); 
+      } else {
+        state.selectedTables.clear();
+        for (let i = MIN_TABLE; i <= MAX_TABLE; i++) {
+          state.selectedTables.add(i);
+        }
+      }
+      tableButtons.forEach((button) => {
+        const tableNum = parseInt(button.dataset.table);
+        if (state.selectedTables.has(tableNum)) {
+          button.classList.add('selected');
+        } else {
+          button.classList.remove('selected');
+        }
+      });
+      updateTableButtonStatus();
+    }
+
+
+    document.addEventListener('DOMContentLoaded', () => {
+        initializeTableSelect();
+        setupSpeechRecognition();
+        
+        document.addEventListener('keydown', handleKeydown);
+        keypad.addEventListener('click', handleKeypadClick);
+        
+        document.addEventListener('click', (event) => {
+            const isVoiceButton = event.target.closest('#voice-input-btn');
+            if (!state.isAnswered && !state.isMenuOpen && !optionsMenuModal.contains(event.target) && !isVoiceButton) {
+                answerInput.focus();
+            }
+        });
+        
+        loadNextProblem();
+    });
+  </script>
+</body>
+</html>
